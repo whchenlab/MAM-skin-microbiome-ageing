@@ -1,0 +1,9 @@
+/data/
+/results/
+__pycache__/
+*.py[cod]
+*.so
+.Rhistory
+.RData
+Rplots.pdf
+.DS_Store

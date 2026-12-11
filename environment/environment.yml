@@ -1,0 +1,21 @@
+name: mam-skin
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.12
+  - pip
+  - cxx-compiler
+  - r-base
+  - r-biocmanager
+  - r-ggplot2
+  - r-cowplot
+  - r-ggpubr
+  - r-ggforce
+  - r-dplyr
+  - r-ggsci
+  - r-patchwork
+  - r-vegan
+  - r-permute
+  - r-ragg
