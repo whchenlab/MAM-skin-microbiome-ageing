@@ -1,4 +1,5 @@
 #!/usr/bin/env Rscript
+set.seed(20261214)
 # ==============================================================================
 # FUNCTIONAL MaAsLin3 — age-associated MetaCyc pathways, city + depth controlled
 # (the pathway counterpart of the taxonomic maaslin3_run.R / slide-19 E)
@@ -29,6 +30,7 @@ LOCO <- "--loco" %in% commandArgs(trailingOnly = TRUE)
 P  <- read.delim(file.path(DATA, "hbn_pathway_836x700_rel.tsv"), check.names = FALSE)
 PN <- read.delim(file.path(DATA, "hbn_pathway_836x700_rel_noC.tsv"), check.names = FALSE)
 MD <- read.delim(file.path(DATA, "hbn_pathway_meta_700.tsv"))
+stopifnot(nrow(MD)==700L,!anyDuplicated(MD$sample_id),all(is.finite(MD$log10_reads)))
 rownames(P) <- P$pathway; P$pathway <- NULL
 rownames(PN) <- PN$pathway; PN$pathway <- NULL
 P <- P[, MD$sample_id]; PN <- PN[, MD$sample_id]
@@ -105,19 +107,6 @@ RES$direction <- with(RES, {
   s
 })
 
-## ---- MetaCyc class annotation (from the Stage-B category table) ------------
-CAT <- try(read.delim(file.path(DATA, "hbn_pathway_aging.tsv")), silent = TRUE)
-if (!inherits(CAT, "try-error") && all(c("pathway", "category") %in% colnames(CAT))) {
-  RES$category <- CAT$category[match(RES$pathway, CAT$pathway)]
-}
-## ---- ageing-metabolite class annotation ------------------------------------
-MET <- try(read.delim(file.path(DATA, "hbn_pwage_ageing_metabolites.tsv")),
-           silent = TRUE)
-if (!inherits(MET, "try-error") && "ageing_class" %in% colnames(MET)) {
-  RES$ageing_class <- MET$ageing_class[match(RES$pathway, MET$pathway)]
-}
-
-RES <- RES[order(-RES$pv_coef), ]
 write.table(RES, file.path(OUT, "hbn_func_maaslin3_age.tsv"),
             sep = "\t", quote = FALSE, row.names = FALSE)
 

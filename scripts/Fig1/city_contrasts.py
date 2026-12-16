@@ -1,4 +1,4 @@
-"""Within/between-city age trajectories; computation restricted to scheduled nodes.
+"""Within/between-city age trajectories; resampling within city.
 Pairwise outcomes are correlated: resample women within city, never pair rows.
 Each city/city-pair has equal total fitting weight within its comparison type.
 """
@@ -11,7 +11,7 @@ from scipy.spatial.distance import pdist,squareform
 from scipy.stats import norm
 from patsy import dmatrix,build_design_matrices
 from statsmodels.stats.multitest import multipletests
-O=Path(os.environ['MAM_PAIR_INPUT']); R=Path(__file__).resolve().parents[2]/'results/Fig1/refit';R.mkdir(parents=True,exist_ok=True)
+O=Path(os.environ['MAM_PAIR_INPUT']); R=Path(__file__).resolve().parents[2]/'results/analysis_v0.20/Fig1/cities';R.mkdir(parents=True,exist_ok=True)
 B=999;GRID=np.arange(27,61);rng=np.random.default_rng(20261111)
 def bh(p):
  p=np.array(p,float);q=p.copy();ok=np.isfinite(p);q[ok]=multipletests(p[ok],method='fdr_bh')[1];return q

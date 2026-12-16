@@ -8,8 +8,8 @@ a<-grep('^--file=',commandArgs(),value=TRUE)
 OUT<-dirname(normalizePath(gsub('~+~',' ',sub('^--file=','',a[1]),fixed=TRUE)))
 SCRIPT_DIR<-OUT
 ROOT<-normalizePath(file.path(SCRIPT_DIR,'../..'))
-DATA_DIR<-file.path(ROOT,'data','Fig5')
-OUT<-file.path(ROOT,'results','Fig5')
+DATA_DIR<-file.path(ROOT,'data','plot_v0.20','Fig5')
+OUT<-file.path(ROOT,'results','v0.20')
 dir.create(OUT,recursive=TRUE,showWarnings=FALSE)
 source(file.path(SCRIPT_DIR,'origin6.R'))
 theme_set(theme_pubr(base_size=9))
@@ -345,8 +345,12 @@ names(LAB) <- PH
 
 # Updated A: correlations among measured variables and robust Aitchison links.
 # Complete cases among the independently validated one-sample-per-woman cohort.
-audit <- readRDS(file.path(DATA_DIR,'figure4A_audit.rds'))
-M<-audit$M;PM<-audit$PM;env<-audit$env;n<-audit$n
+read_matrix <- function(name) as.matrix(read.delim(file.path(DATA_DIR, name), row.names=1, check.names=FALSE))
+M <- read_matrix("spearman_rho.tsv")
+PM <- read_matrix("spearman_p.tsv")
+env <- read.delim(file.path(DATA_DIR,"ordination_links.tsv"))
+n <- as.integer(readLines(file.path(DATA_DIR,"complete_cases.txt"),n=1))
+stopifnot(n==684L,nrow(M)==15L,identical(dim(M),dim(PM)))
 
 NP <- length(PH)
 Q <- PM
@@ -455,6 +459,5 @@ pC<-pC+labs(title=paste0('Age-taxon-phenotype display: ',nrow(E$micro),' pairs')
 left<-plot_grid(pA,pC,ncol=1,rel_heights=c(.52,.48))
 fig<-plot_grid(plot_grid(left,pB,ncol=2),LEG_BC,ncol=1,rel_heights=c(9.2,1.15))
 write.table(bind_rows(TD_B$nodes,TD_C$nodes),file.path(OUT,'node_annotation_audit.tsv'),sep='\t',quote=FALSE,row.names=FALSE)
-saveRDS(list(A=pA,B=pB,C=pC,legend=LEG_BC,figure=fig),file.path(OUT,'Figure_5_v0.4_plot_objects.rds'))
-ggsave(file.path(OUT,'Figure_5_v0.4.pdf'),fig,device=function(filename,...) {if(capabilities('aqua')) grDevices::quartz(type='pdf',file=filename,...) else grDevices::cairo_pdf(filename=filename,...)},width=12,height=10.7,bg='white')
+ggsave(file.path(OUT,'Figure_5_v0.6.pdf'),fig,device=function(filename,...) {if(capabilities('aqua')) grDevices::quartz(type='pdf',file=filename,...) else grDevices::cairo_pdf(filename=filename,...)},width=12,height=10.7,bg='white')
 writeLines(capture.output(sessionInfo()),file.path(OUT,'R_sessionInfo.txt'))

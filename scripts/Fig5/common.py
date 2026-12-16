@@ -5,7 +5,7 @@ import pandas as pd
 from scipy import stats
 import os
 BASE=Path(os.environ['MAM_INPUT_DIR'])
-OUT=Path(__file__).resolve().parents[2]/'results/Fig5/refit'
+OUT=Path(__file__).resolve().parents[2]/'results/analysis_v0.20/Fig5'
 OUT.mkdir(parents=True,exist_ok=True)
 def read(f): return pd.read_csv(BASE/f,sep='\t')
 def save(df,name): df.to_csv(OUT/(name+'.tsv'),sep='\t',index=False)
@@ -21,9 +21,11 @@ def close(a):
 S=close(sp.to_numpy().T)
 ca=np.array([s=='s__Cutibacterium_acnes' for s in sp.index]);assert ca.sum()==1
 SN=close(S[:,~ca]);age=md.age.to_numpy();city=md.city.to_numpy();cities=sorted(set(city))
-# Match the source's read depth; additionally flag imputation using original cache.
-dep=read('_depth_cache.tsv').set_index('sample_id').reads.reindex(ids).to_numpy()
+# Require sample-matched, measured non-human read pairs.
+dep=read('posthost_pairs.tsv').set_index('sample_id').reads.reindex(ids).to_numpy()
 md['depth_observed']=np.isfinite(dep)&(dep>0)
+assert N==700 and md.unified_code.nunique()==685 and md.depth_observed.all()
+assert np.allclose(md.log10_reads,np.log10(dep),rtol=0,atol=1e-10)
 md['one_per_code']=~md.unified_code.duplicated(keep='first')
 md['age_dec']=age/10
 X=np.column_stack([np.ones(N),age/10,md.log10_reads,pd.get_dummies(md.city,drop_first=True,dtype=float)])

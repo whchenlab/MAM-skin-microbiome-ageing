@@ -19,3 +19,5 @@ dependencies:
   - r-vegan
   - r-permute
   - r-ragg
+  - r-pbapply
+  - poppler

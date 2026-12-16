@@ -1,21 +1,9 @@
 #!/usr/bin/env Rscript
-# Slide-19 panel E reproduction, stage 1: run MaAsLin3 three ways and verify
-# that the C. acnes-share covariate is equivalent to C. acnes-free rescaling.
-#
-#   A  with C. acnes:  taxon ~ age_dec + city + log10_reads + log10_ca_share
-#      (the deck's equation: "Age + City + depth + log10 C. acnes share")
-#   B  C. acnes-free re-closed:  taxon ~ age_dec + city + log10_reads
-#   CA C. acnes itself, unadjusted:  taxon ~ age_dec + city + log10_reads
-#
-# Equivalence check: on the log2 scale, log2(y*100/(100-ca)) = log2(y) - log2(100-ca),
-# so B's design is A's minus the column -log2(100-ca). A uses log10(ca) instead -
-# the two age coefficients should agree closely but NOT exactly (different function
-# of ca). Verified empirically by joining A and B per species.
-#
-# Output  _maaslin3_{A,B,CA}/all_results.tsv
-#         hbn_maaslin3_age.tsv        (tidy per-species age coefficients)
-#         hbn_maaslin3_ca_equiv.tsv   (A vs B comparison = verification)
-
+set.seed(20261214)
+# Species age associations, per decade. Seed fixed for this release.
+# A includes the log10 C. acnes fraction. B omits C. acnes and recloses.
+# CA fits the full table without the additional C. acnes covariate.
+# Pass --cities for separate city fits and leave-one-city-out analyses.
 suppressPackageStartupMessages({ library(maaslin3) })
 DATA <- Sys.getenv("MAM_INPUT_DIR")
 if (!nzchar(DATA) || !dir.exists(DATA)) stop("Set MAM_INPUT_DIR to the prepared model-input directory")
@@ -31,9 +19,10 @@ X <- X[, S$sample_id]
 Xb <- X[rownames(X) != CA, ]
 Xb <- sweep(Xb, 2, colSums(Xb), "/") * 100          # re-closed, C. acnes-free
 
-D <- read.delim(file.path(DATA, "_depth_cache.tsv"))
+D <- read.delim(file.path(DATA, "posthost_pairs.tsv"))
 S2 <- merge(S, D, by = "sample_id", all.x = TRUE)
-S2$reads[is.na(S2$reads)] <- median(S2$reads, na.rm = TRUE)   # 2 samples
+stopifnot(nrow(S2)==700L, !anyDuplicated(S2$sample_id), !anyDuplicated(D$sample_id),
+          length(unique(S2$unified_code))==685L, all(is.finite(S2$reads)), all(S2$reads > 0))
 UGEN <- c("s__Gardnerella_vaginalis", "s__Lactobacillus_crispatus",
           "s__Lactobacillus_iners", "s__Fannyhessea_vaginae",
           "s__Prevotella_bivia", "s__Prevotella_timonensis")
@@ -56,12 +45,23 @@ run <- function(feats, formula, tag) {
            plot_summary_plot = FALSE, plot_associations = FALSE,
            cores = 4, verbosity = "WARN")
 }
+if ("--cities" %in% commandArgs(trailingOnly = TRUE)) {
+  cc=c('北京'='Beijing','杭州'='Hangzhou','广州'='Guangzhou','济南'='Jinan','西安'='Xian')
+  print(table(meta$city))
+  for(c in names(cc))for(keep in c(TRUE,FALSE)){
+   ix=(meta$city==c)==keep;tag=paste0(if(keep)'within_city_' else 'leave_one_city_out_',cc[c])
+   if(file.exists(file.path(OUT,paste0('_maaslin3_',tag),'all_results.tsv'))) next
+   invisible(run(X[,rownames(meta)[ix]],if(keep)'age_dec + log10_reads + log10_ca' else 'age_dec + city + log10_reads + log10_ca',tag))
+   print(tag)
+  }
+  quit(save = "no")
+}
 cat("== A: with C. acnes + log10 ca share ==\n")
-run(X,  "age_dec + city + log10_reads + log10_ca", "A")
+invisible(run(X,  "age_dec + city + log10_reads + log10_ca", "A"))
 cat("== B: C. acnes-free re-closed ==\n")
-run(Xb, "age_dec + city + log10_reads", "B")
+invisible(run(Xb, "age_dec + city + log10_reads", "B"))
 cat("== CA: full matrix without ca covariate (C. acnes row = unadjusted) ==\n")
-run(X, "age_dec + city + log10_reads", "CA")
+invisible(run(X, "age_dec + city + log10_reads", "CA"))
 
 # ---- tidy: age coefficients per species ------------------------------------
 tidy <- function(tag) {

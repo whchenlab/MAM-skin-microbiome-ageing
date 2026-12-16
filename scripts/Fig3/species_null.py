@@ -1,16 +1,19 @@
 """Species-specific occupancy null; every woman richness and stratum prevalences fixed.
-MAM primary strata=city x depth tertile; city-only is sensitivity. SUN has no depth.
+MAM primary strata=city x depth tertile; city-only is sensitivity. The primary SUN model uses city only.
 Age statistic=partial linear probability slope per decade; null is conditional,
 not a model of colonisation, fitness or absolute load.
 """
 from common import *
 import ctypes
 co=sys.argv[1];mode=sys.argv[2];z,m,_=load(co);A=(z['S']>0).astype(np.uint8);eligible=(A.sum(0)>=10)&((len(A)-A.sum(0))>=10);rng=np.random.default_rng(2026111201)
+# Preserve the original within-city tertile sizes. pandas 3 changed quantile edge handling.
+archive_sizes={'Beijing':[44,44,45],'Guangzhou':[44,44,44],'Hangzhou':[47,47,48],'Jinan':[26,25,26],'Xian':[36,36,37]}
+assert mode in ('city','city_depth')
 strata=m.city.astype(str).to_numpy().copy()
 if mode=='city_depth':
  assert co=='MAM'
  for c in m.city.unique():
-  ix=np.flatnonzero(m.city.eq(c));bins=pd.qcut(m.log10_reads.iloc[ix].rank(method='first'),3,labels=False).to_numpy();strata[ix]=np.array([c+'_'+str(b) for b in bins])
+  ix=np.flatnonzero(m.city.eq(c));bins=np.repeat(np.arange(3), archive_sizes[c])[m.log10_reads.iloc[ix].rank(method='first').to_numpy(dtype=int)-1];strata[ix]=np.array([c+'_'+str(b) for b in bins])
 D=(strata[:,None]==np.unique(strata)).astype(float);X=D
 if co=='MAM':X=np.column_stack([X,m.log10_reads.to_numpy()-m.log10_reads.median()])
 X=np.column_stack([X,(m.age.to_numpy()-45)/10]);beta,se,h=lpm(A.astype(float),X,X.shape[1]-1)

@@ -1,4 +1,4 @@
-# Shared settings for the four manuscript figures.
+# Shared plotting settings.
 AGE_LIMITS <- c(16, 72)
 GROUP_COLORS <- c(acnes='#BC3C29', `Host-related`='#1C8090', Oral='#E88928',
  Environmental='#AAA315', Urogenital='#80328F', Gut='#3F72B5', Uncertain='#969696')

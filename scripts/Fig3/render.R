@@ -13,9 +13,9 @@ args <- commandArgs(trailingOnly = FALSE)
 script <- sub('^--file=', '', args[grepl('^--file=', args)])
 SCRIPT_DIR <- dirname(normalizePath(gsub('~+~',' ',script,fixed=TRUE)))
 ROOT <- normalizePath(file.path(SCRIPT_DIR,'../..'))
-OUT <- file.path(ROOT,'results','Fig3')
+OUT <- file.path(ROOT,'results','v0.20')
 dir.create(OUT, recursive=TRUE, showWarnings=FALSE)
-DATA <- file.path(ROOT,'data','Fig3')
+DATA <- file.path(ROOT,'data','plot_v0.20','Fig3')
 source(file.path(SCRIPT_DIR, 'shared_style.R'))
 read_table <- function(name) {
   x <- read.delim(file.path(DATA, name), check.names = FALSE)
@@ -59,7 +59,7 @@ d <- d[d$eligible, ]
 d$group <- factor(groups$final_class[match(d$species, groups$species)], levels = GROUPS)
 d$preferential <- d$preferential_increase | d$preferential_decrease
 stopifnot(nrow(d) == 332, sum(d$preferential_increase) == 49,
-          sum(d$preferential_decrease) == 7, !anyNA(d$group))
+          sum(d$preferential_decrease) == 5, !anyNA(d$group))
 for (nm in c('observed', 'observed_lo', 'observed_hi', 'null_mean', 'null_lo', 'null_hi')) {
   d[[paste0(nm, '_pp')]] <- 100 * d[[nm]]
 }
@@ -76,7 +76,7 @@ pA <- ggplot(d, aes(null_mean_pp, observed_pp)) +
   scale_y_continuous(breaks = seq(-10, 20, 5)) +
   coord_cartesian(xlim = c(-.5, 10.3), ylim = c(-10.5, 20.5)) +
   annotate('text', x = -.2, y = 20, hjust = 0, vjust = 1,
-           label = '49 preferential increases\n7 preferential decreases',
+           label = '49 preferential increases\n5 preferential decreases',
            size = TEXT_MM, colour = 'grey20', lineheight = 1.15) +
   labs(x = 'Null-expected prevalence change\n(percentage points per decade)',
        y = 'Observed prevalence change\n(percentage points per decade)', tag = 'A') +
@@ -156,7 +156,7 @@ cases$retained <- vapply(cases$file, function(file) {
   x <- read_table(file)
   length(intersect(base_set, x$species[x$preferential_increase]))
 }, integer(1))
-stopifnot(identical(cases$retained, c(49L, 48L, 49L, 26L, 21L)))
+stopifnot(identical(cases$retained,c(49L,48L,48L,31L,28L)))
 cases$row <- rev(seq_len(nrow(cases)))
 # Plotmath keeps C. acnes italic without adding a markdown dependency.
 d_labels <- expression('Primary null', 'City-only strata', 'Shared species catalogue',
@@ -216,17 +216,14 @@ embedded_pdf <- function(filename, width, height, bg = 'white', ...) {
     grDevices::cairo_pdf(filename, width = width, height = height, bg = bg, ...)
   }
 }
-ggsave(file.path(OUT, 'Figure_3_v0.3.pdf'), fig, device = embedded_pdf,
+ggsave(file.path(OUT, 'Figure_3_v0.4.pdf'), fig, device = embedded_pdf,
        width = FIG_W, height = FIG_H, units = 'in', bg = 'white')
-ggsave(file.path(OUT, 'Figure_3_v0.3.png'), fig, device = ragg::agg_png,
-       width = FIG_W, height = FIG_H, units = 'in', dpi = 300, bg = 'white')
-cases$label <- gsub('\\n', ' ', cases$label)
 write.table(cases[, c('label', 'retained', 'file')],
             file.path(OUT, 'Figure3D_source.tsv'), sep = '\t', row.names = FALSE, quote = FALSE)
 write.table(b[, c('species', 'group', 'observed_pp', 'observed_lo_pp', 'observed_hi_pp',
                   'null_mean_pp', 'null_lo_pp', 'null_hi_pp', 'q_conjunction')],
             file.path(OUT, 'Figure3B_source.tsv'), sep = '\t', row.names = FALSE, quote = FALSE)
-cat('Figure 3 exported:', FIG_W, 'x', FIG_H, 'inches; 300 dpi PNG and vector PDF.\n')
+cat('Figure 3 exported:', FIG_W, 'x', FIG_H, 'inches; vector PDF.\n')
 
 write.table(d, file.path(OUT, 'Figure3A_source.tsv'), sep = '\t', row.names = FALSE, quote = FALSE)
 write.table(c, file.path(OUT, 'Figure3C_source.tsv'), sep = '\t', row.names = FALSE, quote = FALSE)

@@ -6,7 +6,7 @@ import numpy as np,pandas as pd
 from scipy.stats import norm,chi2
 from scipy.special import expit
 import statsmodels.api as sm
-O=Path(__file__).resolve().parent;R=O.parents[1]/'results'/'Fig3'/'refit';R.mkdir(parents=True,exist_ok=True)
+O=Path(__file__).resolve().parent;R=O.parents[1]/'results/analysis_v0.20/Fig3';R.mkdir(parents=True,exist_ok=True)
 def load(co):
  z=dict(np.load(Path(os.environ['MAM_SORTING_INPUT'])/f'{co}.npz',allow_pickle=True));m=pd.read_csv(Path(os.environ['MAM_SORTING_INPUT'])/f'{co}_metadata.tsv',sep='\t');ph=pd.read_csv(Path(os.environ['MAM_SORTING_INPUT'])/f'{co}_phenotypes.tsv',sep='\t');assert m.sample_id.equals(ph.sample_id) and m.subject.is_unique;assert np.all(z['S']>=0) and np.allclose(z['S'].sum(1),1);return z,m,ph
 
